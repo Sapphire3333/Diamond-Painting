@@ -63,6 +63,7 @@ try{
     --unk:#8A8494; --unk-soft:#EEEDF1;
     --star:#B98A2F; --star-soft:#F8EFDC;
     --bad:#A8324B; --bad-soft:#F8E6EA;
+    --bz:#8C5A2B; --sv:#5F6B76; --gd:#8A6A1F; --dm:#1F7A8C;
     /* Depth. In the light theme a panel has no visible edge of its own — it
        stands off the page on a shadow — so --edge is transparent there and the
        page's line colour in the dark theme, where a shadow on a dark ground
@@ -89,6 +90,7 @@ try{
     --unk:#A79FB4; --unk-soft:#2A2733;
     --star:#E0B65F; --star-soft:#332A16;
     --bad:#E58AA0; --bad-soft:#3A1E26;
+    --bz:#D9A16B; --sv:#B8C2CC; --gd:#E0B65F; --dm:#6CC8DB;
   }
   .dp-app.dark img.ovthumb{filter:brightness(.94);}
   .dp-app{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -532,7 +534,7 @@ try{
      each, so the whole panel fits in a look. The tapped medal opens its ladder
      in a row of its own — grid-column 1/-1, the colour catalogue's expander
      trick — so the grid never reflows around it. */
-  .medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:10px;}
+  .medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin-top:10px;}
   .medal{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer;
     -webkit-tap-highlight-color:transparent;user-select:none;}
   .medal.open{border-color:var(--accent-ink);box-shadow:0 0 0 1.5px var(--accent-ink) inset;}
@@ -541,6 +543,17 @@ try{
   .medal .badge{margin-top:6px;}
   .medal .sm-bar{margin-top:7px;}
   .m-next{font-size:10.5px;color:var(--muted);margin-top:5px;}
+  /* the numbers as one band across the top of the Overview, the drill
+     odometer at its right end */
+  .band{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:baseline;padding:10px 14px;}
+  .band .st{display:inline-flex;align-items:baseline;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;}
+  .band .st b{font-size:20px;font-weight:800;color:var(--accent-ink);font-variant-numeric:tabular-nums;}
+  .band .sep{flex:1 1 auto;}
+  .band .odo{margin:0;}
+  /* what's new as one line at the foot of the page */
+  .wn-line{margin-top:22px;font-size:13px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .wn-line b{color:var(--ink);}
+  .wn-more{background:none;border:none;color:var(--accent-ink);font-weight:700;padding:0;cursor:pointer;font-size:13px;}
   .medal-exp{grid-column:1/-1;border:1.5px solid var(--accent-ink);border-radius:12px;padding:10px;}
   .m-steps{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
   .m-step{border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;background:var(--unk-soft);color:var(--muted);}
@@ -889,11 +902,13 @@ try{
      LIFETIME counts, stored on their own: deleting a project never takes an
      achievement back, and what you had already made before achievements existed
      counts from the very first start (see achSeed). */
+  /* v is the CSS variable the tier's bar is painted with — a variable rather
+     than fg, so dark mode can lighten it (fg is tuned to sit on bg) */
   var ACH_TIERS=[
-    {label:'Bronze', fg:'#8C5A2B', bg:'#F3E4D3'},
-    {label:'Silver', fg:'#5F6B76', bg:'#E8EBEF'},
-    {label:'Gold',   fg:'#8A6A1F', bg:'#F8EFD2'},
-    {label:'Diamond',fg:'#1F7A8C', bg:'#DFF3F8'}
+    {label:'Bronze', fg:'#8C5A2B', bg:'#F3E4D3', v:'--bz'},
+    {label:'Silver', fg:'#5F6B76', bg:'#E8EBEF', v:'--sv'},
+    {label:'Gold',   fg:'#8A6A1F', bg:'#F8EFD2', v:'--gd'},
+    {label:'Diamond',fg:'#1F7A8C', bg:'#DFF3F8', v:'--dm'}
   ];
   var ACH=[
     {id:'add',   sym:'🖼', label:'Collector',      what:'projects started',
@@ -1035,7 +1050,7 @@ try{
      climbs a stage (in the tier's colours). One canvas over everything for a
      couple of seconds, then gone without a trace. A second burst while one is
      falling joins it rather than starting over. Honours the device's
-     reduced-motion setting and the ✨ Celebrations switch on ⌂ Overview. */
+     reduced-motion setting and the ✨ Celebrations switch in ⚙ Settings. */
   var fxCanvas=null, fxParts=[], fxRaf=0;
   function fxOn(){
     if(state.fx==='off')return false;
@@ -1102,10 +1117,13 @@ try{
       } else chip='<span class="badge unk">not yet</span>';
       var pct=next?Math.min(100,Math.round(n/next*100)):100;
       var open=(expandedAch===a.id);
+      /* the bar wears the tier's colour, the same as the chip, so the tier
+         reads from across the room */
+      var bar=idx>0?'var('+ACH_TIERS[Math.min(3,Math.floor((idx-1)/3))].v+')':'var(--accent)';
       rows+='<div class="medal'+(open?' open':'')+'" data-ach="'+a.id+'" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'">'+
-        '<div class="m-top">'+a.sym+' '+esc(a.label)+'<span class="m-n">'+n+(next?(' / '+next):'')+'</span></div>'+
+        '<div class="m-top">'+a.sym+' '+esc(a.label)+'<span class="m-n">'+fmtInt(n)+(next?(' / '+fmtInt(next)):'')+'</span></div>'+
         '<div>'+chip+'</div>'+
-        '<div class="sm-bar"><div class="sm-fill" style="width:'+pct+'%;background:'+(next?'var(--accent)':'#1F7A8C')+'"></div></div>'+
+        '<div class="sm-bar"><div class="sm-fill" style="width:'+pct+'%;background:'+bar+'"></div></div>'+
         '<div class="m-next">'+(next?('next: '+achStageName(idx+1)+' at '+next):'every stage ✓')+'</div>'+
       '</div>';
       /* the tapped medal's ladder, laid out full-width under its row */
@@ -1131,34 +1149,42 @@ try{
     var nxtRank=null;
     for(var ri=0;ri<ACH_RANKS.length;ri++)if(ACH_RANKS[ri][0]>earned){nxtRank=ACH_RANKS[ri];break;}
     return '<div class="section-lbl" data-osec="ach">Achievements</div><div class="backup">'+
-      '<div class="sm-lbl ach-lvl"><span style="font-size:15px;">🏆 <b>Level '+earned+'</b> · '+rankOf(earned)+'</span><span>'+earned+' of '+total+' stages</span></div>'+
+      '<div class="sm-lbl ach-lvl"><span style="font-size:15px;">🏆 <b>Level '+earned+'</b> · '+rankOf(earned)+'</span>'+
+        '<span>'+(nxtRank?('next title <b>'+nxtRank[1]+'</b> at '+nxtRank[0]):'the top title — every rank climbed')+'</span></div>'+
       '<div class="sm-bar"><div class="sm-fill" style="width:'+lvlPct+'%;background:var(--accent)"></div></div>'+
-      '<div class="bk-note" style="margin-top:4px;">'+
-        (nxtRank?('Next title: <b>'+nxtRank[1]+'</b> at level '+nxtRank[0]):'The top title — every rank climbed.')+'</div>'+
-      '<div class="bk-note" style="margin:6px 0 0;">Each award climbs Bronze → Silver → Gold → Diamond, three stages per tier, and every stage earned is a level. They count everything you have ever done — deleting a project never takes one back. Tap a medal to see its whole ladder.</div>'+
       rows+'</div>';
   }
   /* ---------- the colour passport ----------
      The whole DMC catalogue as one little map: a square per colour, lit when
      the colour is in any project or in the leftovers, faded when it has never
      been used. Half a collection, half a shopping excuse. */
-  function passportHtml(){
-    var used={};
+  function passportUsed(){
+    var used={}, n=0;
     state.paintings.forEach(function(p){
       Object.keys(p.colors||{}).forEach(function(c){used[c]=1;});
     });
     Object.keys(state.stash||{}).forEach(function(c){used[c]=1;});
-    var n=0, cells='';
-    DMC.forEach(function(r){
-      var u=used[r[0]]; if(u)n++;
-      cells+='<span class="pp-c'+(u?' on':'')+'" data-pp="'+r[0]+'" style="background-color:'+r[2]+'" title="'+esc(r[0]+' '+r[1])+'"></span>';
-    });
+    DMC.forEach(function(r){if(used[r[0]])n++;});
+    return {used:used,n:n,of:DMC.length};
+  }
+  /* folded to its count and bar until "Show the map" is tapped — 454 squares
+     are the biggest thing on the page and the least often wanted */
+  var passOpen=false;
+  function passportHtml(){
+    var pp=passportUsed(), body;
+    if(passOpen){
+      var cells='';
+      DMC.forEach(function(r){
+        cells+='<span class="pp-c'+(pp.used[r[0]]?' on':'')+'" data-pp="'+r[0]+'" style="background-color:'+r[2]+'" title="'+esc(r[0]+' '+r[1])+'"></span>';
+      });
+      body='<div class="pp-grid" id="ppGrid" aria-label="'+pp.n+' of '+pp.of+' DMC colours used">'+cells+'</div>'+
+        '<div class="bk-note">Tap a square to name it.</div>';
+    } else body='<div class="bk-btns" style="margin-top:8px;"><button class="chipbtn" id="ppOpen" type="button">Show the map</button></div>';
     return '<div class="section-lbl" data-osec="pass">Colour passport</div>'+
       '<div class="backup">'+
-        '<div class="sm-lbl"><span>Every DMC colour that has been in your projects or leftovers</span><span><b>'+n+'</b> of '+DMC.length+'</span></div>'+
-        '<div class="sm-bar"><div class="sm-fill" style="width:'+(DMC.length?Math.round(n/DMC.length*100):0)+'%;background:var(--accent)"></div></div>'+
-        '<div class="pp-grid" id="ppGrid" aria-label="'+n+' of '+DMC.length+' DMC colours used">'+cells+'</div>'+
-        '<div class="bk-note">The lit squares have been in your hands; the faded ones never yet. Tap a square to name it.</div>'+
+        '<div class="sm-lbl"><span>DMC colours that have been in your hands</span><span><b>'+pp.n+'</b> of '+pp.of+'</span></div>'+
+        '<div class="sm-bar"><div class="sm-fill" style="width:'+(pp.of?Math.round(pp.n/pp.of*100):0)+'%;background:var(--accent)"></div></div>'+
+        body+
       '</div>';
   }
 
@@ -1167,6 +1193,12 @@ try{
      quiet mystery. Newest first; when the app changes in a way the user can
      see, add a {when, items} block at the TOP of this list. */
   var APP_NEWS=[
+    {when:'2026-12-03 · a shorter Overview',items:[
+      '⌂ The Overview keeps to your collection now: the numbers in one band across the top, the awards, and the colour passport folded to its count — tap <b>Show the map</b> for the squares. Counts that are zero are not shown.',
+      '⚙ Display, Storage, <b>Save a backup now</b> and the CSV export have moved to Settings, where the other backup controls already were.',
+      '📰 What’s new is one line at the foot of the Overview; tap <b>What changed</b> to read it.',
+      '🏅 Each medal’s bar is painted in its tier’s colour — bronze, silver, gold, diamond.'
+    ]},
     {when:'2026-10-16 · the Overview in one look',items:[
       '🏅 The awards are a grid of medals now — each one a small card with its tier, its bar and the next goal, so the whole panel fits in a look. Tap a medal and its full ladder opens, all twelve stages.',
       '🧭 A <b>Jump to</b> bar at the top of ⌂ Overview takes you straight to any section, the way the 🔎 Find page already does.',
@@ -1691,7 +1723,7 @@ try{
   }
   function warnOnce(){
     if(storageWarned)return; storageWarned=true;
-    toast('Saving isn’t working right now — use Backup on the Overview page so nothing is lost',3200);
+    toast('Saving isn’t working right now — use Backup in ⚙ Settings so nothing is lost',3200);
   }
   /* A photo is only ever a data: image this app made itself. A pasted backup
      code, though, is arbitrary text — and photo data is dropped into the page
@@ -2335,107 +2367,49 @@ try{
     return '<ul style="margin:6px 0 0;padding-left:18px;">'+
       items.map(function(it){return '<li class="bk-note" style="margin-top:4px;">'+it+'</li>';}).join('')+'</ul>';
   }
+  /* '2026-10-16 · the Overview in one look' → '16 Oct 2026 · the Overview in one look' */
+  function newsWhen(w){
+    var m=/^(\d{4}-\d{2}-\d{2})(.*)$/.exec(String(w||''));
+    return m?niceDate(m[1])+m[2]:String(w||'');
+  }
+  /* one line at the foot of the Overview; the card opens under it on request */
+  var newsOpen=false;
   function newsSectionHtml(){
     if(!APP_NEWS.length)return '';
     var latest=APP_NEWS[0];
     var unseen=newsSeen()!==latest.when;
-    var h='<div class="section-lbl" data-osec="news">What’s new</div><div class="backup">'+
-      '<div class="sm-lbl"><span>Updated '+esc(latest.when)+(unseen?' <span class="badge star">new</span>':'')+'</span>'+
-        '<span>build '+esc(window.APP_VERSION||'')+'</span></div>'+
+    var h='<div class="wn-line"><span>Updated <b>'+esc(newsWhen(latest.when))+'</b>'+(unseen?' <span class="badge star">new</span>':'')+'</span>'+
+      '<button class="wn-more" id="newsMore" type="button" aria-expanded="'+(newsOpen?'true':'false')+'">'+(newsOpen?'Hide ▴':'What changed ▸')+'</button></div>';
+    if(!newsOpen)return h;
+    h+='<div class="backup">'+
+      '<div class="sm-lbl"><span>'+esc(newsWhen(latest.when))+'</span><span>build '+esc(window.APP_VERSION||'')+'</span></div>'+
       newsItemsHtml(latest.items);
     if(APP_NEWS.length>1){
       h+='<div class="fsec-hd bk-note" id="newsOlder" role="button" tabindex="0" aria-expanded="'+(newsOlderOpen?'true':'false')+'" style="margin-top:10px;font-weight:700;">'+
         (newsOlderOpen?'▾':'▸')+' Older updates</div>';
       if(newsOlderOpen)APP_NEWS.slice(1).forEach(function(n0){
-        h+='<div class="sm-lbl" style="margin-top:10px;"><span>'+esc(n0.when)+'</span><span></span></div>'+newsItemsHtml(n0.items);
+        h+='<div class="sm-lbl" style="margin-top:10px;"><span>'+esc(newsWhen(n0.when))+'</span><span></span></div>'+newsItemsHtml(n0.items);
       });
     }
     return h+'</div>';
   }
+  /* ---------- the Overview ----------
+     The collection at a glance and nothing else: the numbers in one band,
+     the awards, the colour passport folded to its bar, and one line saying
+     when the app last changed. How the app looks, what is using the space
+     and the backups are Settings. */
   function renderOverview(){
     var pg=$('page');
-    var html='<div class="ovsub" style="margin:2px 2px 12px;">Your projects live in the <b>🖼 Projects</b> tab. This page holds your summary, how the app looks, what is using the space, and backups you make yourself. Cloud sync and backups that happen on their own are in <b>⚙ Settings</b>.</div>';
-    /* the page is five screens tall — the same jump bar the Find page has.
-       Every section always exists here, so the list is simply written out. */
-    html+='<div class="jumpbar">'+
-      '<span class="pd-lbl" style="margin:0">Jump to:</span>'+
-      [['sum','Summary'],['ach','Achievements'],['pass','Colour passport'],['news','What’s new'],
-       ['disp','Display'],['stor','Storage'],['bk','Backup']].map(function(s){
-        return '<button class="jbtn" data-ojump="'+s[0]+'" type="button">'+s[1]+'</button>';
-      }).join('')+'</div>';
-    html+='<div class="section-lbl" data-osec="sum">Summary</div>'+statsHtml();
+    var html=statsHtml();
     html+=achievementsHtml();
     html+=passportHtml();
     html+=newsSectionHtml();
-    html+='<div class="section-lbl" data-osec="disp">Display</div>'+
-      '<div class="backup">'+
-        '<div class="bk-btns">'+
-          '<button class="chipbtn'+(state.dark?' on':'')+'" id="darkToggle" type="button">🌙 Dark mode: '+(state.dark?'On':'Off')+'</button>'+
-          '<button class="chipbtn'+(state.fx!=='off'?' on':'')+'" id="fxToggle" type="button" title="The rain of diamonds when a painting finishes or an award climbs">✨ Celebrations: '+(state.fx!=='off'?'On':'Off')+'</button>'+
-        '</div>'+
-        '<div class="sm-row" style="margin-top:10px;">'+
-          '<div class="sm-lbl"><span>How a project looks in the list</span><span></span></div>'+
-          '<div class="bk-btns">'+
-            CARD_STYLES.map(function(c){
-              return '<button class="chipbtn'+(cardStyle()===c.id?' on':'')+'" data-card="'+c.id+'" type="button">'+c.label+'</button>';
-            }).join('')+
-          '</div>'+
-          '<div class="bk-note" id="cardHint">'+esc((CARD_STYLES.filter(function(c){return c.id===cardStyle();})[0]||CARD_STYLES[0]).hint)+
-            ' — pick one and look at the 🖼 Projects tab; nothing about your projects changes, only how they are laid out.</div>'+
-        '</div>'+
-        '<div class="sm-row" style="margin-top:10px;">'+
-          '<div class="sm-lbl"><span>Text &amp; button size</span><span id="fsVal">'+fontScale()+'%</span></div>'+
-          '<div class="rating-row" style="gap:10px;">'+
-            '<input class="prog-range" id="fsRange" type="range" min="80" max="220" step="5" aria-label="Text and button size" value="'+fontScale()+
-              '" style="flex:1;--fill:'+((fontScale()-80)/140*100)+'%;">'+
-            '<button class="chipbtn" id="fsReset" type="button">Reset</button>'+
-          '</div>'+
-          '<div class="bk-note">Everything grows together — words, buttons and photos — and the layout re-checks how much room is really left, so nothing overlaps at the big sizes. The same A− / A+ buttons sit at the top of every page.</div>'+
-        '</div>'+
-        '<div class="bk-btns" style="margin-top:8px;align-items:center;">'+
-          '<span class="pd-lbl" style="margin:0;align-self:center;">Accent:</span>'+
-          ACCENTS.map(function(a){return '<button class="acc-sw'+(state.accent===a.id?' on':'')+'" data-accent="'+a.id+'" type="button" title="'+a.name+'" style="background:'+a.accent+'"></button>';}).join('')+
-        '</div>'+
-        '<div class="sm-row" style="margin-top:12px;">'+
-          '<div class="sm-lbl"><span>Behind the page</span><span></span></div>'+
-          '<div class="bk-btns">'+
-            BACKGROUNDS.map(function(b){
-              return '<button class="chipbtn'+(bgMode()===b.id?' on':'')+'" data-bg="'+b.id+'" type="button">'+b.label+'</button>';
-            }).join('')+
-          '</div>'+
-          '<div class="bk-note">'+esc((BACKGROUNDS.filter(function(b){return b.id===bgMode();})[0]||BACKGROUNDS[0]).hint)+
-            ' It shows around and between your cards, so there is most of it to see on a wide screen and a sliver of it on a phone.</div>'+
-          (bgMode()==='photo'?bgPickerHtml():'')+
-        '</div>'+
-      '</div>';
-    html+='<div class="section-lbl" data-osec="stor">Storage</div><div class="backup" id="storMeter"></div>';
-    /* the one backup action worth having to hand while you're looking at your
-       collection: take a snapshot before you change something. Everything else
-       about backups — the code, the file, the list, restoring — is a Settings job. */
-    html+='<div class="section-lbl" data-osec="bk">Backup</div>'+
-      '<div class="backup">'+
-        '<div class="bk-btns">'+
-          '<button class="chipbtn" id="bkSave" type="button" style="color:#fff;background:var(--accent);border-color:var(--accent);">Save a backup now</button>'+
-          '<label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;font-weight:600;">'+
-          '<input type="checkbox" id="bkSavePhotos" checked> include photos</label>'+
-          '<button class="chipbtn" id="toSettings" type="button">⚙ All backups</button>'+
-        '</div>'+
-        '<div class="bk-note" id="bkSaveNote">Takes a snapshot of everything onto this device — worth doing before any big change. The backup code, loading from a file, and the list of snapshots you can restore are all in <b>⚙ Settings</b>.</div>'+
-      '</div>';
     pg.innerHTML=html;
     /* the "new" badge shows once — being seen is what spends it */
     if(APP_NEWS.length){try{localStorage.setItem('dpNewsSeen',APP_NEWS[0].when);}catch(e){}}
+    if($('newsMore'))$('newsMore').addEventListener('click',function(){newsOpen=!newsOpen;renderOverview();});
     if($('newsOlder'))$('newsOlder').addEventListener('click',function(){newsOlderOpen=!newsOlderOpen;renderOverview();});
-    /* the jump bar: a plain jump with a lit heading, exactly as on Find */
-    pg.querySelectorAll('[data-ojump]').forEach(function(b){
-      b.addEventListener('click',function(){
-        var hd=pg.querySelector('.section-lbl[data-osec="'+b.getAttribute('data-ojump')+'"]');
-        if(!hd)return;
-        hd.scrollIntoView({block:'start'});
-        hd.classList.add('flash');
-        setTimeout(function(){hd.classList.remove('flash');},1100);
-      });
-    });
+    if($('ppOpen'))$('ppOpen').addEventListener('click',function(){passOpen=true;renderOverview();});
     /* a medal opens (or closes) its ladder; Enter and Space work because the
        medal is a div, not a button */
     (function(){
@@ -2454,9 +2428,6 @@ try{
         e.preventDefault(); flip(e);
       });
     })();
-    if($('toSettings'))$('toSettings').addEventListener('click',function(){navTo('settings');});
-    wireSaveNow();
-    if($('csvExport'))$('csvExport').addEventListener('click',exportCsv);
     /* the odometer counts up from zero when the page opens — unless the device
        asked for reduced motion, in which case the number simply stands there */
     (function(){
@@ -2482,18 +2453,57 @@ try{
       var inStash=!!(state.stash&&state.stash[code]!==undefined);
       toast(code+' '+r[1]+(k?(' — in '+k+' project'+(k===1?'':'s')):(inStash?' — in your leftovers':' — never used yet')),2200);
     });
-    wireDisplay(pg);
-    renderStorageMeter();
   }
-  /* "Save a backup now" is on Overview; the list it lands in is in Settings, so
-     the button says out loud where its snapshot went */
+  /* the Display card: dark mode, celebrations, the card style, text size,
+     accent and background. Lives in Settings; wired by wireDisplay. */
+  function displaySectionHtml(){
+    return '<div class="section-lbl">Display</div>'+
+      '<div class="backup">'+
+        '<div class="bk-btns">'+
+          '<button class="chipbtn'+(state.dark?' on':'')+'" id="darkToggle" type="button">🌙 Dark mode: '+(state.dark?'On':'Off')+'</button>'+
+          '<button class="chipbtn'+(state.fx!=='off'?' on':'')+'" id="fxToggle" type="button" title="The rain of diamonds when a painting finishes or an award climbs">✨ Celebrations: '+(state.fx!=='off'?'On':'Off')+'</button>'+
+        '</div>'+
+        '<div class="sm-row" style="margin-top:10px;">'+
+          '<div class="sm-lbl"><span>How a project looks in the list</span><span></span></div>'+
+          '<div class="bk-btns">'+
+            CARD_STYLES.map(function(c){
+              return '<button class="chipbtn'+(cardStyle()===c.id?' on':'')+'" data-card="'+c.id+'" type="button">'+c.label+'</button>';
+            }).join('')+
+          '</div>'+
+          '<div class="bk-note" id="cardHint">'+esc((CARD_STYLES.filter(function(c){return c.id===cardStyle();})[0]||CARD_STYLES[0]).hint)+'</div>'+
+        '</div>'+
+        '<div class="sm-row" style="margin-top:10px;">'+
+          '<div class="sm-lbl"><span>Text &amp; button size</span><span id="fsVal">'+fontScale()+'%</span></div>'+
+          '<div class="rating-row" style="gap:10px;">'+
+            '<input class="prog-range" id="fsRange" type="range" min="80" max="220" step="5" aria-label="Text and button size" value="'+fontScale()+
+              '" style="flex:1;--fill:'+((fontScale()-80)/140*100)+'%;">'+
+            '<button class="chipbtn" id="fsReset" type="button">Reset</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="bk-btns" style="margin-top:8px;align-items:center;">'+
+          '<span class="pd-lbl" style="margin:0;align-self:center;">Accent:</span>'+
+          ACCENTS.map(function(a){return '<button class="acc-sw'+(state.accent===a.id?' on':'')+'" data-accent="'+a.id+'" type="button" title="'+a.name+'" style="background:'+a.accent+'"></button>';}).join('')+
+        '</div>'+
+        '<div class="sm-row" style="margin-top:12px;">'+
+          '<div class="sm-lbl"><span>Behind the page</span><span></span></div>'+
+          '<div class="bk-btns">'+
+            BACKGROUNDS.map(function(b){
+              return '<button class="chipbtn'+(bgMode()===b.id?' on':'')+'" data-bg="'+b.id+'" type="button">'+b.label+'</button>';
+            }).join('')+
+          '</div>'+
+          '<div class="bk-note">'+esc((BACKGROUNDS.filter(function(b){return b.id===bgMode();})[0]||BACKGROUNDS[0]).hint)+'</div>'+
+          (bgMode()==='photo'?bgPickerHtml():'')+
+        '</div>'+
+      '</div>';
+  }
+  /* "Save a backup now" sits at the top of the list its snapshot lands in */
   function wireSaveNow(){
     if(!$('bkSave'))return;
     $('bkSave').addEventListener('click',function(){
       saveBackup($('bkSavePhotos').checked,function(){
         renderBackupList();
         var n=$('bkSaveNote');
-        if(n)n.innerHTML='Snapshot saved ✓ — it is in the list under <b>⚙ Settings → Saved backups</b>, ready to restore.';
+        if(n)n.innerHTML='Snapshot saved ✓ — it is in the list below, ready to restore.';
       });
     });
   }
@@ -2567,8 +2577,26 @@ try{
      backups that take themselves. */
   function renderSettings(){
     var pg=$('page');
-    var html='<div class="ovsub" style="margin:2px 2px 12px;">Sync, and everything to do with backups. Your summary, how the app looks and what is using the space are on the <b>⌂ Overview</b> page, along with the <b>Save a backup now</b> button.</div>';
+    var html=displaySectionHtml();
     html+=syncSectionHtml();
+    html+='<div class="section-lbl">Saved backups (this device)</div>'+
+      '<div class="backup">'+
+        '<div class="bk-btns">'+
+          '<button class="chipbtn" id="bkSave" type="button" style="color:#fff;background:var(--accent);border-color:var(--accent);">Save a backup now</button>'+
+          '<label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;font-weight:600;">'+
+          '<input type="checkbox" id="bkSavePhotos" checked> include photos</label>'+
+        '</div>'+
+        '<div class="bk-note" id="bkSaveNote">A snapshot of everything, kept on this device — worth taking before any big change.</div>'+
+        '<div class="bk-btns" style="align-items:center;margin-top:10px;">'+
+          '<span class="pd-lbl" style="margin:0;align-self:center;">By itself:</span>'+
+          '<button class="chipbtn'+(state.autoBackup==='off'?' on':'')+'" data-auto="off" type="button">Never</button>'+
+          '<button class="chipbtn'+(state.autoBackup==='daily'?' on':'')+'" data-auto="daily" type="button">Daily</button>'+
+          '<button class="chipbtn'+(state.autoBackup==='weekly'?' on':'')+'" data-auto="weekly" type="button">Weekly</button>'+
+        '</div>'+
+        '<div class="bk-note" id="autoNote"></div>'+
+        '<div id="bkList"></div>'+
+        '<div class="bk-note">Up to 20 are kept on this device; the oldest drops off. The app also saves one by itself just before any restore, so even restoring the wrong backup can be undone. They are not uploaded to the cloud.</div>'+
+      '</div>';
     html+='<div class="section-lbl">Backup code &amp; files</div>'+
       '<div class="backup">'+
         '<div class="bk-btns">'+
@@ -2582,19 +2610,9 @@ try{
         '</div>'+
         '<textarea id="bkText" rows="4" placeholder="Tap “Show backup code” to get a code with all your lists — save it anywhere (notes app, email to yourself). To restore, paste a code here and tap “Restore from code”."></textarea>'+
         '<div class="bk-note" id="bkNote"></div>'+
+        '<div class="bk-btns" style="margin-top:10px;"><button class="chipbtn" id="csvExport" type="button" title="One row per project — opens in Excel or Google Sheets">⬇ Export list as CSV (Excel)</button></div>'+
       '</div>';
-    html+='<div class="section-lbl">Saved backups (this device)</div>'+
-      '<div class="backup">'+
-        '<div class="bk-btns" style="align-items:center;">'+
-          '<span class="pd-lbl" style="margin:0;align-self:center;">By itself:</span>'+
-          '<button class="chipbtn'+(state.autoBackup==='off'?' on':'')+'" data-auto="off" type="button">Never</button>'+
-          '<button class="chipbtn'+(state.autoBackup==='daily'?' on':'')+'" data-auto="daily" type="button">Daily</button>'+
-          '<button class="chipbtn'+(state.autoBackup==='weekly'?' on':'')+'" data-auto="weekly" type="button">Weekly</button>'+
-        '</div>'+
-        '<div class="bk-note" id="autoNote"></div>'+
-        '<div id="bkList"></div>'+
-        '<div class="bk-note">Up to 20 are kept on this device; the oldest drops off. The app also saves one by itself just before any restore, so even restoring the wrong backup can be undone. They are not uploaded to the cloud.</div>'+
-      '</div>';
+    html+='<div class="section-lbl">Storage</div><div class="backup" id="storMeter"></div>';
     html+='<div class="section-lbl">This app</div>'+
       '<div class="backup">'+
         '<div class="bk-note">Build '+esc(window.APP_VERSION||'unknown')+'</div>'+
@@ -2605,15 +2623,19 @@ try{
       state.autoBackup=b.getAttribute('data-auto');save();maybeAutoBackup(function(){renderSettings();});
     });});
     autoNoteFill();
+    wireSaveNow();
     wireBackupBox();
     renderBackupList();
     wireSync();
+    wireDisplay(pg);
+    if($('csvExport'))$('csvExport').addEventListener('click',exportCsv);
+    renderStorageMeter();
   }
   function autoNoteFill(){
     var el=$('autoNote'); if(!el)return;
     var when=state.autoBackup;
     el.innerHTML=(when==='off')
-      ? 'Nothing is saved automatically — only the snapshots you take with <b>Save a backup now</b> on the ⌂ Overview page.'
+      ? 'Nothing is saved automatically — only the snapshots you take with <b>Save a backup now</b> above.'
       : 'A snapshot of everything is taken '+(when==='daily'?'once a day':'once a week')+
         ', the first time you open the app after it is due.';
   }
@@ -2621,27 +2643,27 @@ try{
   function wireDisplay(pg){
     if($('fsRange'))$('fsRange').addEventListener('input',function(e){setFontScale(parseInt(e.target.value,10)||100);});
     if($('fsReset'))$('fsReset').addEventListener('click',function(){setFontScale(100);renderSizeCtl();});
-    if($('darkToggle'))$('darkToggle').addEventListener('click',function(){state.dark=!state.dark;applyTheme();applyBackground();renderOverview();save();});
+    if($('darkToggle'))$('darkToggle').addEventListener('click',function(){state.dark=!state.dark;applyTheme();applyBackground();render();save();});
     if($('fxToggle'))$('fxToggle').addEventListener('click',function(){
-      state.fx=(state.fx==='off')?'on':'off'; renderOverview(); save();
+      state.fx=(state.fx==='off')?'on':'off'; render(); save();
       if(state.fx!=='off')fxBurst();   /* switching it on shows what it does */
     });
     pg.querySelectorAll('[data-card]').forEach(function(b){b.addEventListener('click',function(){
-      state.cardStyle=b.getAttribute('data-card'); renderOverview(); save();
+      state.cardStyle=b.getAttribute('data-card'); render(); save();
       toast('Card style: '+(CARD_STYLES.filter(function(c){return c.id===state.cardStyle;})[0]||{}).label+' — see 🖼 Projects',1800);
     });});
     pg.querySelectorAll('[data-accent]').forEach(function(b){b.addEventListener('click',function(){
-      state.accent=b.getAttribute('data-accent');applyTheme();applyBackground();renderOverview();save();
+      state.accent=b.getAttribute('data-accent');applyTheme();applyBackground();render();save();
     });});
     pg.querySelectorAll('[data-bg]').forEach(function(b){b.addEventListener('click',function(){
       state.bg=b.getAttribute('data-bg');
       if(state.bg==='photo'&&!bgPhotoData())state.bgPhoto=firstPhotoRef();
-      applyBackground(); renderOverview(); save();
+      applyBackground(); render(); save();
     });});
     pg.querySelectorAll('[data-bgpick]').forEach(function(b){b.addEventListener('click',function(){
       var v=b.getAttribute('data-bgpick').split('|');
       state.bgPhoto={pid:v[0],i:parseInt(v[1],10)||0,phid:v[2]||''}; state.bg='photo';
-      applyBackground(); renderOverview(); save();
+      applyBackground(); render(); save();
     });});
   }
 
@@ -2700,8 +2722,8 @@ try{
     if(now-nagged<7*day)return;
     try{localStorage.setItem('dpBkNudgeTs',String(now));}catch(e){}
     toast(last
-      ? 'It’s been a while since your last backup — “Save a backup now” is on the ⌂ Overview page'
-      : 'No backup yet — “Save a backup now” on the ⌂ Overview page keeps your collection safe',5600);
+      ? 'It’s been a while since your last backup — “Save a backup now” is in ⚙ Settings'
+      : 'No backup yet — “Save a backup now” in ⚙ Settings keeps your collection safe',5600);
   }
   function deleteBackup(id,cb){
     var st=bkStore(); if(!st){cb&&cb();return;}
@@ -2738,38 +2760,31 @@ try{
       cb&&cb();
     },function(){toast('That backup could not be read',2000);cb&&cb();});
   }
+  /* the numbers as one band: a count is shown only when it is not zero, so
+     an empty wishlist does not stand there as a big nought */
   function statsHtml(){
-    var ps=state.paintings, n=ps.length;
+    var ps=state.paintings;
     var byStatus={wishlist:0,progress:0,done:0};
-    var byType={square:0,round:0,odd:0};
-    var rsum=0,rn=0,colors=0,spend=0,spendN=0,wish=0,wishN=0;
-    var byKind={diamond:0,pbn:0,drawing:0};
+    var colors=0,spend=0,spendN=0,wish=0,wishN=0;
     ps.forEach(function(p){
-      byKind[kindOf(p)]++;
       if(p.status&&byStatus.hasOwnProperty(p.status))byStatus[p.status]++;
-      if(p.type&&byType.hasOwnProperty(p.type))byType[p.type]++;
-      var rr=ratingOf(p);
-      if(rr!==null&&!isNaN(rr)){rsum+=rr;rn++;}
       colors+=Object.keys(p.colors||{}).length;
       /* a price on a wishlist kit is money you might spend, not money you have —
          adding the two together made the total lie in both directions */
       var pr=parsePrice(p.price);
       if(!isNaN(pr)){if(p.status==='wishlist'){wish+=pr;wishN++;}else{spend+=pr;spendN++;}}
     });
-    var avg=rn?(rsum/rn).toFixed(1):'—';
-    var spendStr=spendN?spend.toFixed(2):'—';
-    function stat(num,label){return '<div style="text-align:center;min-width:60px;flex:1 1 60px;"><div style="font-size:22px;font-weight:800;color:var(--accent-ink);">'+num+'</div><div style="font-size:11px;color:var(--muted);">'+label+'</div></div>';}
-    return '<div class="backup">'+
-      '<div class="stats-row">'+
-        stat(n,'projects')+stat(byStatus.done,'finished')+stat(byStatus.progress,'in progress')+stat(byStatus.wishlist,'wishlist')+
-      '</div>'+
-      '<div class="bk-note" style="margin-top:8px;">'+
-        KINDS.map(function(k){return k.sym+' '+k.label+' '+byKind[k.id];}).join(' · ')+
-      '</div>'+
-      '<div class="bk-note" style="margin-top:4px;">Avg rating '+avg+' · diamond types: ■ '+byType.square+'  ● '+byType.round+'  ✦ '+byType.odd+' · '+colors+' colours selected in total'+(spendN?(' · total spend '+spendStr):'')+(wishN?(' · wishlist would cost '+wish.toFixed(2)):'')+'</div>'+
-      drillOdoHtml()+
-      '<div class="bk-btns" style="margin-top:10px;"><button class="chipbtn" id="csvExport" type="button" title="One row per project — opens in Excel or Google Sheets">⬇ Export list as CSV (Excel)</button></div>'+
-      '</div>';
+    function st(num,label){return '<span class="st"><b>'+num+'</b>'+label+'</span>';}
+    var h='<div class="backup band">'+
+      st(ps.length,ps.length===1?'project':'projects')+st(byStatus.done,'finished');
+    if(byStatus.progress)h+=st(byStatus.progress,'in progress');
+    if(byStatus.wishlist)h+=st(byStatus.wishlist,'on the wishlist');
+    if(colors)h+=st(colors,'colours chosen');
+    var pp=passportUsed();
+    if(pp.n)h+=st(pp.n,'of '+pp.of+' DMC colours used');
+    if(spendN)h+=st(spend.toFixed(2),'spent');
+    if(wishN)h+=st(wish.toFixed(2),'the wishlist would cost');
+    return h+'<span class="sep"></span>'+drillOdoHtml()+'</div>';
   }
   /* ---------- the drill odometer ----------
      A guess at how many diamonds have been placed, from the size and drill
@@ -2792,7 +2807,7 @@ try{
     var est=drillEstimate();
     if(!est)return '';
     return '<div class="odo" id="drillOdo" data-n="'+est+'" title="Estimated from the size and drill shape of every finished diamond painting">'+
-      '<span>💎 about</span><b>0</b><span>diamonds placed, one by one</span></div>';
+      '<span>about</span><b>0</b><span>diamonds placed, one by one</span></div>';
   }
   /* one row per project, semicolon-separated with a UTF-8 marker, which is what
      Excel in European locales opens straight into columns */
@@ -4336,16 +4351,16 @@ try{
   function afterAuth(){
     if(syncedAccount()===AUTH.email){
       /* this device already synced with this account — resume normal sync */
-      renderOverview(); startSyncLoop();
+      render(); startSyncLoop();
       cloudPull(function(ch){if(ch)hydrate(function(){render();});toast('Signed in ✓',1400);});
       return;
     }
     /* fresh link on this device — decide which copy wins */
     clearMeta();
     apiCall('GET','kv?select=k',null).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(rows){
-      if(rows&&rows.length){ syncPhase='choose'; renderOverview(); }
-      else { markSynced(); cloudPushAll(function(){renderOverview();toast('Signed in — this device is now synced ✓',1800);startSyncLoop();}); }
-    }).catch(function(){ markSynced(); renderOverview(); toast('Signed in ✓',1400); startSyncLoop(); });
+      if(rows&&rows.length){ syncPhase='choose'; render(); }
+      else { markSynced(); cloudPushAll(function(){render();toast('Signed in — this device is now synced ✓',1800);startSyncLoop();}); }
+    }).catch(function(){ markSynced(); render(); toast('Signed in ✓',1400); startSyncLoop(); });
   }
   function doAuth(which){
     var email=($('syEmail').value||'').trim();
@@ -4369,7 +4384,7 @@ try{
     });
     if($('syUploadThis'))$('syUploadThis').addEventListener('click',function(){
       markSynced();
-      cloudPushAll(function(){syncPhase='';renderOverview();toast('Uploaded to cloud ✓',1400);startSyncLoop();});
+      cloudPushAll(function(){syncPhase='';render();toast('Uploaded to cloud ✓',1400);startSyncLoop();});
     });
     if($('syPull'))$('syPull').addEventListener('click',function(){
       if(!cloudOn())return;
@@ -4377,14 +4392,15 @@ try{
       cloudPull(function(ch){if(ch)hydrate(function(){render();toast('Synced from cloud ✓',1400);});else toast('Already up to date ✓',1200);});
     });
     if($('syOff'))$('syOff').addEventListener('click',function(){
-      logOut();renderOverview();toast('Logged out on this device',1600);
+      logOut();render();toast('Logged out on this device',1600);
     });
   }
 
   function fmtBytes(n){
     if(n<1024)return n+' B';
     if(n<1024*1024)return (n/1024).toFixed(n<10240?1:0)+' KB';
-    return (n/1048576).toFixed(2)+' MB';
+    if(n<1024*1048576)return (n/1048576).toFixed(n<100*1048576?1:0)+' MB';
+    return (n/1073741824).toFixed(1)+' GB';
   }
   function meterRow(label,used,cap){
     var pct=cap?Math.min(100,Math.round(used/cap*100)):0;
@@ -4424,11 +4440,10 @@ try{
       navigator.storage.estimate().then(function(est){
         var qn=$('quotaNote');
         if(qn&&est&&est.quota){
-          qn.textContent='This browser gives the app about '+fmtBytes(est.quota)+' — '+
-            fmtBytes(est.usage||0)+' in use. Plenty of room.'+
+          qn.textContent=fmtBytes(est.usage||0)+' in use of the '+fmtBytes(est.quota)+' this browser allows.'+
             (persisted===true
-              ? ' The browser has agreed to keep this data through storage clean-ups ✓'
-              : ' The browser has not promised to keep this data through storage clean-ups — a backup or cloud sync is your safety net.');
+              ? ' The browser has agreed to keep it through storage clean-ups ✓'
+              : ' The browser has not promised to keep it through storage clean-ups — a backup or cloud sync is your safety net.');
         }
       }).catch(function(){});
     }
