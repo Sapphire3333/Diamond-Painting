@@ -110,6 +110,13 @@ try{
   .dp-title .gem{width:16px;height:16px;background:linear-gradient(135deg,#8f6fe0 0%,#5B3FA8 55%,#3c2a75 100%);
     transform:rotate(45deg);border-radius:4px;
     box-shadow:inset -2px -2px 0 rgba(0,0,0,.18), inset 2px 2px 0 rgba(255,255,255,.35);}
+  /* the line icons: sized by the text they sit in, drawn in its colour */
+  .ico{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.17em;flex:0 0 auto;
+    stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .tab .ico{width:1.1em;height:1.1em;}
+  .search .ico{color:var(--muted);margin-right:2px;}
+  .stash-mark .ico{width:.95em;height:.95em;color:var(--accent-ink);}
+  .m-top .ico,.ach-lvl .ico{color:var(--accent-ink);}
   .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;-webkit-overflow-scrolling:touch;}
   .tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);
     padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;}
@@ -886,10 +893,55 @@ try{
   var DEFAULT_SIZES=['20×20','30×30','30×40','40×50','50×70'];
   /* three kinds of project share one record; sections show or hide by kind, and
      switching kind only hides a section — nothing is ever thrown away */
+  /* ---------- icons ----------
+     Line icons drawn in the stylesheet's .ico — stroke in the text colour, so
+     they take dark mode and the accent for free and look the same on every
+     device, which the emoji they replace never did. ico(name) returns the
+     <svg>; it goes into any HTML string, never into textContent. */
+  var ICONS={
+    home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    images:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="14" cy="7" r="2" fill="var(--panel)"/><circle cx="8" cy="12" r="2" fill="var(--panel)"/><circle cx="16" cy="17" r="2" fill="var(--panel)"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3l2 6 2-6"/>',
+    palette:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2v-1a2 2 0 0 1 2-2h2a3 3 0 0 0 3-3 9 9 0 0 0-9-10z"/><circle cx="7.5" cy="12" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/><circle cx="14.5" cy="7" r="1" fill="currentColor"/>',
+    pencil:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M13 7l3 3"/>',
+    tag:'<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7" cy="7" r="1.5"/>',
+    camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3"/>',
+    flag:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+    maximize:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    book:'<path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M4 18a2 2 0 0 1 2-2h12"/>',
+    trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>',
+    basket:'<path d="M4 10h16l-1.5 9a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M8 10l3-6M16 10l-3-6M9 14v3M15 14v3"/>',
+    hourglass:'<path d="M6 3h12M6 21h12M8 3v3l4 5-4 5v5M16 3v3l-4 5 4 5v5"/>',
+    moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+    download:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
+    upload:'<path d="M12 15V4M7 9l5-5 5 5M4 20h16"/>',
+    scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 19M8.5 16.5L20 5"/>',
+    target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/>',
+    type:'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+    coins:'<path d="M12 3C7 3 3 4.3 3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6c0-1.7-4-3-9-3z"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3M3 6c0 1.7 4 3 9 3s9-1.3 9-3"/>',
+    clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12h6M9 16h6"/>',
+    restore:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>',
+    trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    'check-square':'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>',
+    alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 18h.01"/>',
+    pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+    brush:'<path d="M17 3l4 4-9 9-4-4z"/><path d="M9 14l-3 3a2 2 0 1 0 3 3l3-3"/>',
+    phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    receipt:'<path d="M5 3h14v18l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2L5 21z"/><path d="M8 8h8M8 12h8"/>',
+    cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11L21 7H6.5"/>'
+  };
+  function ico(n){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(ICONS[n]||'')+'</svg>';}
   var KINDS=[
-    {id:'diamond',label:'Diamond painting',sym:'💎'},
-    {id:'pbn',    label:'Paint by number', sym:'🎨'},
-    {id:'drawing',label:'My drawing',      sym:'✏️'}
+    {id:'diamond',label:'Diamond painting',sym:ico('gem')},
+    {id:'pbn',    label:'Paint by number', sym:ico('palette')},
+    {id:'drawing',label:'My drawing',      sym:ico('pencil')}
   ];
   var KINDMAP={}; KINDS.forEach(function(k){KINDMAP[k.id]=k;});
   function kindOf(p){return (p&&p.kind&&KINDMAP[p.kind])?p.kind:'diamond';}
@@ -933,19 +985,19 @@ try{
     {label:'Diamond',fg:'#1F7A8C', bg:'#DFF3F8', v:'--dm'}
   ];
   var ACH=[
-    {id:'add',   sym:'🖼', label:'Collector',      what:'projects started',
+    {id:'add',   sym:ico('images'), label:'Collector',      what:'projects started',
       steps:[1,3,5, 10,15,20, 30,45,60, 80,100,150]},
-    {id:'colors',sym:'💎', label:'Diamond picker', what:'diamond colours added',
+    {id:'colors',sym:ico('gem'), label:'Diamond picker', what:'diamond colours added',
       steps:[10,25,50, 100,200,350, 500,750,1000, 1500,2500,5000]},
-    {id:'sold',  sym:'🛍', label:'Sold pictures',  what:'projects given a Sold picture',
+    {id:'sold',  sym:ico('tag'), label:'Sold pictures',  what:'projects given a Sold picture',
       steps:[1,3,5, 10,15,20, 30,40,50, 65,80,100]},
-    {id:'result',sym:'📸', label:'Result pictures',what:'projects given a Result picture',
+    {id:'result',sym:ico('camera'), label:'Result pictures',what:'projects given a Result picture',
       steps:[1,3,5, 10,15,20, 30,40,50, 65,80,100]},
-    {id:'done',  sym:'🏁', label:'Finisher',       what:'paintings finished 100%',
+    {id:'done',  sym:ico('flag'), label:'Finisher',       what:'paintings finished 100%',
       steps:[1,2,3, 5,8,12, 16,20,25, 35,50,75]},
-    {id:'area',  sym:'📐', label:'Big picture',    what:'cm² of picture finished',
+    {id:'area',  sym:ico('maximize'), label:'Big picture',    what:'cm² of picture finished',
       steps:[500,1500,3000, 6000,10000,15000, 22000,30000,40000, 55000,75000,100000]},
-    {id:'diary', sym:'📓', label:'Diarist',        what:'photos labelled “progress”',
+    {id:'diary', sym:ico('book'), label:'Diarist',        what:'photos labelled “progress”',
       steps:[1,3,5, 10,15,20, 30,45,60, 80,100,150]}
   ];
   /* level titles: one ladder over every award's stages together. The names walk
@@ -987,13 +1039,13 @@ try{
     var after=achStageIndex(id);
     if(after>before){
       var a=ACHMAP[id];
-      toast('🏆 Achievement! '+a.sym+' '+a.label+' — '+achStageName(after)+' ✓',3400);
+      toast('Achievement! '+a.label+' — '+achStageName(after)+' ✓',3400);
       var t=ACH_TIERS[Math.floor((after-1)/3)];
       fxBurst([t.fg,t.bg,(ACCENTMAP[state.accent]||ACCENTMAP.violet||{}).accent||'#5B3FA8']);
       /* a stage can also be the one that tips the level into a new title */
       var lv=levelNow();
       if(rankOf(lv)!==rankOf(lv-(after-before)))
-        setTimeout(function(){toast('👑 New title: '+rankOf(lv)+' — level '+lv,3800);},3500);
+        setTimeout(function(){toast('New title: '+rankOf(lv)+' — level '+lv,3800);},3500);
     }
     save();
   }
@@ -1072,7 +1124,7 @@ try{
      climbs a stage (in the tier's colours). One canvas over everything for a
      couple of seconds, then gone without a trace. A second burst while one is
      falling joins it rather than starting over. Honours the device's
-     reduced-motion setting and the ✨ Celebrations switch in ⚙ Settings. */
+     reduced-motion setting and the ✨ Celebrations switch in Settings. */
   var fxCanvas=null, fxParts=[], fxRaf=0;
   function fxOn(){
     if(state.fx==='off')return false;
@@ -1171,7 +1223,7 @@ try{
     var nxtRank=null;
     for(var ri=0;ri<ACH_RANKS.length;ri++)if(ACH_RANKS[ri][0]>earned){nxtRank=ACH_RANKS[ri];break;}
     return '<div class="section-lbl" data-osec="ach">Achievements</div><div class="backup">'+
-      '<div class="sm-lbl ach-lvl"><span style="font-size:15px;">🏆 <b>Level '+earned+'</b> · '+rankOf(earned)+'</span>'+
+      '<div class="sm-lbl ach-lvl"><span style="font-size:15px;">'+ico('trophy')+' <b>Level '+earned+'</b> · '+rankOf(earned)+'</span>'+
         '<span>'+(nxtRank?('next title <b>'+nxtRank[1]+'</b> at '+nxtRank[0]):'the top title — every rank climbed')+'</span></div>'+
       '<div class="sm-bar"><div class="sm-fill" style="width:'+lvlPct+'%;background:var(--accent)"></div></div>'+
       rows+'</div>';
@@ -1216,6 +1268,7 @@ try{
      see, add a {when, items} block at the TOP of this list. */
   var APP_NEWS=[
     {when:'2026-12-03 · a shorter Overview',items:[
+      '✒ Drawn icons instead of emoji on the tabs, the buttons and the medals — the same on every phone and PC, and they take your accent and dark mode.',
       '🖼 A <b>Lately</b> strip across the top of the Overview: whatever is in progress, then your latest finished paintings, with their covers. Tap one to open it; the dashed card at the end starts a new project.',
       '⌂ The Overview keeps to your collection now: the numbers in one band across the top, the awards, and the colour passport folded to its count — tap <b>Show the map</b> for the squares. Counts that are zero are not shown.',
       '⚙ Display, Storage, <b>Save a backup now</b> and the CSV export have moved to Settings, where the other backup controls already were.',
@@ -1281,7 +1334,7 @@ try{
     {when:'2026-08-26',items:[
       '🖼 A photo’s tools open on the photo itself, where you tapped it. They used to open in the bar at the top, which grew as they appeared and shoved the page — and the photo you had just tapped — 116 pixels downward, out from under your finger. Now nothing moves.',
       '⬚ Crop and ✂ Cut out background moved to a photo’s own tools, under ⋯ More. They used to be reachable only while arranging, which meant a drawing — or any project with two photos or fewer — could not be cropped at all.',
-      '⇱ Arranging photos is now offered on the project page (👁 View) only. Doing it on the edit page threw the result away: the floating layout was deleted the moment you finished, and the project page anchors the Sold and Result covers wherever you had dragged them. Nothing you had already arranged has been touched.',
+      '⇱ Arranging photos is now offered on the project page (View) only. Doing it on the edit page threw the result away: the floating layout was deleted the moment you finished, and the project page anchors the Sold and Result covers wherever you had dragged them. Nothing you had already arranged has been touched.',
       '✓ Four buttons instead of fourteen: Done, the cover buttons, and ⋯ More for the rest. The little “Card” preview is gone because the open photo is shown at the shape it will take on the card — it is its own preview.',
       '⤺ Undo my changes puts a photo back exactly as it was when you opened it, so a crop or a flip you did not mean is no longer permanent.',
       '✏️ Rename a project by tapping its name. The Rename button used to sit a thousand pixels below the name it renamed, in the row that starts with the search box.',
@@ -1373,9 +1426,9 @@ try{
   }
   function stashIcon(level,html){
     if(level==='out')return '';
-    var sym=(level==='low')?'⏳':'🧺';
+    var sym=(level==='low')?ico('hourglass'):ico('basket');
     var tip=(level==='low')?'Running low on this colour':'You have leftovers of this colour';
-    return html?(' <span title="'+tip+'">'+sym+'</span>'):(' '+sym);
+    return ' <span class="stash-mark" title="'+tip+'">'+sym+'</span>';
   }
   function famOf(hex){
     hex=String(hex).replace('#','');
@@ -1746,7 +1799,7 @@ try{
   }
   function warnOnce(){
     if(storageWarned)return; storageWarned=true;
-    toast('Saving isn’t working right now — use Backup in ⚙ Settings so nothing is lost',3200);
+    toast('Saving isn’t working right now — use Backup in Settings so nothing is lost',3200);
   }
   /* A photo is only ever a data: image this app made itself. A pasted backup
      code, though, is arbitrary text — and photo data is dropped into the page
@@ -2265,11 +2318,11 @@ try{
       return (tight&&!on)?(sym+(extra||'')):(sym+' '+word+(extra||''));
     }
     var onPaints=(state.view==='paintings'||state.view==='paint');
-    mk('home',lbl('⌂','Overview',state.view==='overview'),function(){navTo('overview');},state.view==='overview');
-    mk('paints',lbl('🖼','Projects',onPaints,'<span class="cnt">'+state.paintings.length+'</span>'),function(){navTo('paintings');},onPaints);
-    mk('find',lbl('🔎','Find',state.view==='find'),function(){navTo('find');},state.view==='find');
-    mk('set',lbl('⚙','Settings',state.view==='settings'),function(){navTo('settings');},state.view==='settings');
-    mk('add',tight?'＋ New':'+ New project',startNewProject,false);
+    mk('home',lbl(ico('home'),'Overview',state.view==='overview'),function(){navTo('overview');},state.view==='overview');
+    mk('paints',lbl(ico('images'),'Projects',onPaints,'<span class="cnt">'+state.paintings.length+'</span>'),function(){navTo('paintings');},onPaints);
+    mk('find',lbl(ico('search'),'Find',state.view==='find'),function(){navTo('find');},state.view==='find');
+    mk('set',lbl(ico('settings'),'Settings',state.view==='settings'),function(){navTo('settings');},state.view==='settings');
+    mk('add',ico('plus')+(tight?' New':' New project'),startNewProject,false);
   }
   /* the + New project tab and the Start a project card on the Overview */
   function startNewProject(){
@@ -2540,8 +2593,8 @@ try{
     return '<div class="section-lbl">Display</div>'+
       '<div class="backup">'+
         '<div class="bk-btns">'+
-          '<button class="chipbtn'+(state.dark?' on':'')+'" id="darkToggle" type="button">🌙 Dark mode: '+(state.dark?'On':'Off')+'</button>'+
-          '<button class="chipbtn'+(state.fx!=='off'?' on':'')+'" id="fxToggle" type="button" title="The rain of diamonds when a painting finishes or an award climbs">✨ Celebrations: '+(state.fx!=='off'?'On':'Off')+'</button>'+
+          '<button class="chipbtn'+(state.dark?' on':'')+'" id="darkToggle" type="button">'+ico('moon')+' Dark mode: '+(state.dark?'On':'Off')+'</button>'+
+          '<button class="chipbtn'+(state.fx!=='off'?' on':'')+'" id="fxToggle" type="button" title="The rain of diamonds when a painting finishes or an award climbs">'+ico('sparkles')+' Celebrations: '+(state.fx!=='off'?'On':'Off')+'</button>'+
         '</div>'+
         '<div class="sm-row" style="margin-top:10px;">'+
           '<div class="sm-lbl"><span>How a project looks in the list</span><span></span></div>'+
@@ -2682,15 +2735,15 @@ try{
         '<div class="bk-btns">'+
           '<button class="chipbtn" id="bkShow" type="button">Show backup code</button>'+
           '<button class="chipbtn" id="bkCopy" type="button">Copy</button>'+
-          '<button class="chipbtn" id="bkFile" type="button">⬇ Download as file</button>'+
-          '<button class="chipbtn" id="bkLoad" type="button">⬆ Load from file</button>'+
+          '<button class="chipbtn" id="bkFile" type="button">'+ico('download')+' Download as file</button>'+
+          '<button class="chipbtn" id="bkLoad" type="button">'+ico('upload')+' Load from file</button>'+
           '<button class="chipbtn" id="bkRestore" type="button" style="color:var(--accent-ink);border-color:var(--accent-ink);">Restore from code</button>'+
           '<label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;font-weight:600;">'+
           '<input type="checkbox" id="bkPhotos" checked> include photos</label>'+
         '</div>'+
         '<textarea id="bkText" rows="4" placeholder="Tap “Show backup code” to get a code with all your lists — save it anywhere (notes app, email to yourself). To restore, paste a code here and tap “Restore from code”."></textarea>'+
         '<div class="bk-note" id="bkNote"></div>'+
-        '<div class="bk-btns" style="margin-top:10px;"><button class="chipbtn" id="csvExport" type="button" title="One row per project — opens in Excel or Google Sheets">⬇ Export list as CSV (Excel)</button></div>'+
+        '<div class="bk-btns" style="margin-top:10px;"><button class="chipbtn" id="csvExport" type="button" title="One row per project — opens in Excel or Google Sheets">'+ico('download')+' Export list as CSV (Excel)</button></div>'+
       '</div>';
     html+='<div class="section-lbl">Storage</div><div class="backup" id="storMeter"></div>';
     html+='<div class="section-lbl">This app</div>'+
@@ -2730,7 +2783,7 @@ try{
     });
     pg.querySelectorAll('[data-card]').forEach(function(b){b.addEventListener('click',function(){
       state.cardStyle=b.getAttribute('data-card'); render(); save();
-      toast('Card style: '+(CARD_STYLES.filter(function(c){return c.id===state.cardStyle;})[0]||{}).label+' — see 🖼 Projects',1800);
+      toast('Card style: '+(CARD_STYLES.filter(function(c){return c.id===state.cardStyle;})[0]||{}).label+' — see Projects',1800);
     });});
     pg.querySelectorAll('[data-accent]').forEach(function(b){b.addEventListener('click',function(){
       state.accent=b.getAttribute('data-accent');applyTheme();applyBackground();render();save();
@@ -2802,8 +2855,8 @@ try{
     if(now-nagged<7*day)return;
     try{localStorage.setItem('dpBkNudgeTs',String(now));}catch(e){}
     toast(last
-      ? 'It’s been a while since your last backup — “Save a backup now” is in ⚙ Settings'
-      : 'No backup yet — “Save a backup now” in ⚙ Settings keeps your collection safe',5600);
+      ? 'It’s been a while since your last backup — “Save a backup now” is in Settings'
+      : 'No backup yet — “Save a backup now” in Settings keeps your collection safe',5600);
   }
   function deleteBackup(id,cb){
     var st=bkStore(); if(!st){cb&&cb();return;}
@@ -2933,7 +2986,7 @@ try{
         html+='<div class="bk-row">'+
           '<div style="margin-right:auto;min-width:0;">'+
             '<div style="font-weight:700;font-size:13px;">'+fmtDate(e.ts)+(e.auto?' <span style="color:var(--muted);font-weight:600;font-size:11px;">(auto)</span>':(e.safety?' <span style="color:var(--muted);font-weight:600;font-size:11px;">(saved just before a restore)</span>':''))+'</div>'+
-            '<div style="font-size:11.5px;color:var(--muted);">'+(e.count||0)+' project'+((e.count===1)?'':'s')+' · '+fmtBytes(e.size||0)+(e.photos?' · 📷 photos':' · no photos')+'</div>'+
+            '<div style="font-size:11.5px;color:var(--muted);">'+(e.count||0)+' project'+((e.count===1)?'':'s')+' · '+fmtBytes(e.size||0)+(e.photos?' · '+ico('camera')+' photos':' · no photos')+'</div>'+
           '</div>'+
           '<button class="chipbtn" data-restore="'+e.id+'" type="button" style="color:var(--accent-ink);border-color:var(--accent-ink);">Restore</button>'+
           '<button class="chipbtn danger" data-delbk="'+e.id+'" type="button">Delete</button>'+
@@ -3110,8 +3163,8 @@ try{
       '<div class="sh-modes">'+
         '<button class="pbtn on" data-shmode="frame" type="button">▣ In the frame</button>'+
         '<button class="pbtn" data-shmode="crop" type="button">⬚ Crop &amp; straighten</button>'+
-        '<button class="pbtn" data-shmode="cut" type="button">✂ Cut out</button>'+
-        '<button class="pbtn" data-shmode="pick" type="button">🎯 Which colour</button></div>'+
+        '<button class="pbtn" data-shmode="cut" type="button">'+ico('scissors')+' Cut out</button>'+
+        '<button class="pbtn" data-shmode="pick" type="button">'+ico('target')+' Which colour</button></div>'+
       '<div class="sh-tools" id="shTools"></div>'+
       '<div class="ed-grp sh-row" id="shAlways"></div>'+
       '<div id="shRows"></div>'+
@@ -3184,7 +3237,7 @@ try{
         ctx.restore();
         ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=2; ctx.beginPath(); maskPath(mx,my,mw,mh); ctx.stroke();
         geo={mx:mx,my:my,mw:mw,mh:mh,dw:dw,dh:dh};
-        hint=cover?(((ph.z||1)>1.01)?'Drag to move the picture in the frame':'✋ Drag to choose what shows'):'The whole picture, with room around it';
+        hint=cover?(((ph.z||1)>1.01)?'Drag to move the picture in the frame':'Drag to choose what shows'):'The whole picture, with room around it';
       } else {
         var kf=Math.min((W-28)/b.width,(H-28)/b.height), dw2=b.width*kf, dh2=b.height*kf, ox=(W-dw2)/2, oy=(H-dh2)/2;
         ctx.drawImage(b,ox,oy,dw2,dh2);
@@ -3340,7 +3393,7 @@ try{
             }).join('');
         }
       } else {
-        h='<div class="sh-row"><button class="pbtn'+(e.cut.on?' on':'')+'" id="shCutOn" type="button">'+(e.cut.on?'✂ Cutting out the background':'✂ Cut out the background')+'</button>'+
+        h='<div class="sh-row"><button class="pbtn'+(e.cut.on?' on':'')+'" id="shCutOn" type="button">'+ico('scissors')+(e.cut.on?' Cutting out the background':' Cut out the background')+'</button>'+
           (e.cut.bg?'<span class="sh-sum" style="margin:0">Removing the colour you tapped</span>':'')+'</div>'+
           '<div class="sh-row"><span class="pd-lbl" style="margin:0">Sensitivity</span><input class="prog-range" id="shTol" type="range" min="10" max="160" step="2" aria-label="Cut-out sensitivity" value="'+e.cut.tol+'"'+(e.cut.on?'':' disabled')+'>'+
           '<span class="sh-v">'+e.cut.tol+'</span>'+(e.cut.bg?'<button class="pbtn quiet-danger" id="shBgReset" type="button" style="color:var(--muted)">Corners again</button>':'')+'</div>'+
@@ -3548,7 +3601,7 @@ try{
     tools(); always(); rows();
     try{ov.focus();}catch(_){}
     loadImg(ph.d,function(img){
-      if(!img){toast('That photo could not be opened on this device — tap 🩺 Photo check',3200);close(false);return;}
+      if(!img){toast('That photo could not be opened on this device — tap Photo check',3200);close(false);return;}
       srcImg=img; draw();
     });
   }
@@ -3607,7 +3660,7 @@ try{
     if(p.started&&p.finished)sub+=' · '+esc(niceDate(p.started))+' → '+esc(niceDate(p.finished));
     else if(p.started)sub+=' · started '+esc(niceDate(p.started));
     else if(p.finished)sub+=' · finished '+esc(niceDate(p.finished));
-    if(state.ovSort==='edited'&&p.updatedAt)sub+=' · 🕒 '+fmtDate(p.updatedAt);
+    if(state.ovSort==='edited'&&p.updatedAt)sub+=' · '+ico('clock')+' '+fmtDate(p.updatedAt);
     return sub;
   }
   /* A card is one target: tapping anywhere on it — the covers included — opens the
@@ -3813,7 +3866,7 @@ try{
     if(!state.paintings.some(function(p){return p.id===state.active;}))state.active=state.paintings[0].id;
     selectedIds={};
     render(); save(); pushHistory();
-    toast('Deleted '+sel.length+' ✓ — tap ♻ Restore to bring back',2200);
+    toast('Deleted '+sel.length+' ✓ — tap Restore to bring back',2200);
   }
   function restoreLast(){
     if(!trash.length){toast('Nothing to restore',1200);return;}
@@ -4101,8 +4154,8 @@ try{
         if(primary)b.style.cssText='background:var(--accent);border-color:var(--accent);color:#fff;';
         bar.appendChild(b); return b;
       }
-      var shareB=canShare?mkBtn('📤 Share',true):null;
-      var saveB=mkBtn('⬇ Save image',!canShare);
+      var shareB=canShare?mkBtn('Share',true):null;
+      var saveB=mkBtn('Save image',!canShare);
       var closeB=mkBtn('Close',false);
       panel.appendChild(im); panel.appendChild(note); panel.appendChild(bar);
       ov.appendChild(panel);
@@ -4293,17 +4346,17 @@ try{
     var phMap={all:'Search name, seller, tag, code, media, diamond #…',name:'Search project name…',diamond:'Search diamond number, e.g. 321…',seller:'Search seller…',code:'Search kit code…',tag:'Search tag…',media:'Search media, e.g. watercolour…'};
     var ph=phMap[state.pSearchField]||'Search…';
     var toolsOpen=!!state.pTools;
-    var html='<div class="toolbar"><label class="search">🔎<input id="pq" type="text" inputmode="search" placeholder="'+esc(ph)+'" value="'+esc(pQuery)+'"></label></div>';
+    var html='<div class="toolbar"><label class="search">'+ico('search')+'<input id="pq" type="text" inputmode="search" placeholder="'+esc(ph)+'" value="'+esc(pQuery)+'"></label></div>';
 
     /* Five rows of chips filled the whole first screen of a phone and most of the
        top of a monitor, and four of them were sitting on their default the entire
        time. They now live behind one button, with anything actually switched on
        spelled out beside it — so a filter can never be left on invisibly. */
-    var SORTLBL={added:'order added',rating:'★ rating',edited:'🕒 recently edited',name:'🔤 name',price:'💰 price'};
+    var SORTLBL={added:'order added',rating:'rating',edited:'recently edited',name:'name',price:'price'};
     var GROUPLBL={none:'',kind:'kind',status:'status',type:'diamond type',size:'size',seller:'seller',finish:'special diamonds'};
     var SFLBL={}; SF.forEach(function(x){SFLBL[x[0]]=x[1];});
     var on=[];
-    if(state.pKind!=='all')on.push(['kind',KINDMAP[state.pKind].sym+' '+KINDMAP[state.pKind].label+' only']);
+    if(state.pKind!=='all')on.push(['kind',KINDMAP[state.pKind].label+' only']);
     if(state.pSearchField!=='all')on.push(['sf','searching '+SFLBL[state.pSearchField].toLowerCase()+' only']);
     if(state.pGroup!=='none')on.push(['group','grouped by '+GROUPLBL[state.pGroup]]);
     if(state.ovSort!=='added')on.push(['sort','by '+SORTLBL[state.ovSort]]);
@@ -4313,10 +4366,10 @@ try{
         (on.length&&!toolsOpen?' <span class="cnt" style="color:inherit">'+on.length+'</span>':'')+'</button>'+
       '<button class="chipbtn ic" id="undoBtn" type="button" title="Undo" aria-label="Undo">↶</button>'+
       '<button class="chipbtn ic" id="redoBtn" type="button" title="Redo" aria-label="Redo">↷</button>'+
-      (clipboard.length?('<button class="chipbtn" id="pasteBtn" type="button">📋 Paste ('+clipboard.length+')</button>'):'')+
-      (trash.length?('<button class="chipbtn" id="restoreBtn" type="button">♻ Restore ('+trash.length+')</button>'):'')+
+      (clipboard.length?('<button class="chipbtn" id="pasteBtn" type="button">'+ico('clipboard')+' Paste ('+clipboard.length+')</button>'):'')+
+      (trash.length?('<button class="chipbtn" id="restoreBtn" type="button">'+ico('restore')+' Restore ('+trash.length+')</button>'):'')+
       (selectMode?('<button class="chipbtn" id="copyBtn" type="button">⧉ Copy</button>'+
-                   '<button class="chipbtn danger" id="delBtn" type="button">🗑 Delete</button>'):'')+
+                   '<button class="chipbtn danger" id="delBtn" type="button">'+ico('trash')+' Delete</button>'):'')+
       (on.length&&!toolsOpen?('<span class="toolsum" id="toolSum">'+on.map(function(x){return esc(x[1]);}).join(' · ')+'</span>'):'')+
       '</div>';
 
@@ -4336,11 +4389,11 @@ try{
       html+='<div class="ovsort"><span class="pd-lbl" style="margin:0">Sort:</span>'+
         '<button class="chipbtn'+(state.ovSort==='added'?' on':'')+'" id="sortAdded" type="button">Order added</button>'+
         '<button class="chipbtn'+(state.ovSort==='rating'?' on':'')+'" id="sortRating" type="button">★ Rating</button>'+
-        '<button class="chipbtn'+(state.ovSort==='edited'?' on':'')+'" id="sortEdited" type="button">🕒 Recently edited</button>'+
-        '<button class="chipbtn'+(state.ovSort==='name'?' on':'')+'" id="sortName" type="button">🔤 Name</button>'+
-        '<button class="chipbtn'+(state.ovSort==='price'?' on':'')+'" id="sortPrice" type="button">💰 Price</button></div>';
+        '<button class="chipbtn'+(state.ovSort==='edited'?' on':'')+'" id="sortEdited" type="button">'+ico('clock')+' Recently edited</button>'+
+        '<button class="chipbtn'+(state.ovSort==='name'?' on':'')+'" id="sortName" type="button">'+ico('type')+' Name</button>'+
+        '<button class="chipbtn'+(state.ovSort==='price'?' on':'')+'" id="sortPrice" type="button">'+ico('coins')+' Price</button></div>';
       html+='<div class="ovsort"><span class="pd-lbl" style="margin:0">Projects:</span>'+
-        '<button class="chipbtn'+(selectMode?' on':'')+'" id="selBtn" type="button">☑ Select several</button>'+
+        '<button class="chipbtn'+(selectMode?' on':'')+'" id="selBtn" type="button">'+ico('check-square')+' Select several</button>'+
         (on.length?'<button class="chipbtn" id="toolsReset" type="button">↺ Back to normal</button>':'')+
         '</div>';
       html+='</div>';
@@ -5037,7 +5090,7 @@ try{
       if(!d){
         toast((rec&&rec.damaged)
           ? 'That picture file is damaged — the picture isn’t all in it. Open it in your gallery and save or crop it again, then retry.'
-          : 'That photo came out blank on this device, so it wasn’t added — tap 🩺 Photo check',5200);
+          : 'That photo came out blank on this device, so it wasn’t added — tap Photo check',5200);
         return;
       }
       var p=findPainting(pid);
@@ -5056,7 +5109,7 @@ try{
       toast((rec&&rec.damaged)
         ? 'Only the top of that picture is in the file — the file itself is damaged. Saved what there was; re-save the photo in your gallery for the whole thing.'
         : ((rec&&rec.partial)
-          ? 'Only part of that photo came through — tap 🩺 Photo check'
+          ? 'Only part of that photo came through — tap Photo check'
           : 'Photo added ✓'),
         (rec&&(rec.damaged||rec.partial))?5200:900);
       /* the first photo is the Sold cover, the second the Result — unless the
@@ -5149,7 +5202,7 @@ try{
     var panel=document.createElement('div');
     panel.style.cssText='background:var(--panel);color:var(--ink);border-radius:14px;padding:14px;max-width:640px;width:100%;';
     var ttl=document.createElement('div');
-    ttl.style.cssText='font-weight:800;font-size:16px;margin-bottom:6px;'; ttl.textContent='🩺 Photo check';
+    ttl.style.cssText='font-weight:800;font-size:16px;margin-bottom:6px;'; ttl.textContent='Photo check';
     var intro=document.createElement('div'); intro.className='bk-note';
     intro.textContent='If a photo came out black, white or wasn’t added on this device, this says why. The pictures below are exactly what got saved — if one looks blank, it went wrong. Tap “Copy report” and paste it into a message.';
     var pre=document.createElement('pre');
@@ -5715,7 +5768,7 @@ try{
         p.arranged=true; savePhotos(p.id); saveEdit(); refreshFadeRow();
         /* while the tools are open every photo stays in front, or it couldn't be
            picked up — so this says when the change will actually show */
-        toast(photo.back?'▣ It sits behind the page — you’ll see that when you read the project (👁 View)':'▢ Back in front of the page',3200);
+        toast(photo.back?'▣ It sits behind the page — you’ll see that when you read the project (View)':'▢ Back in front of the page',3200);
       });
     }
     wireFadeRow();
@@ -5892,7 +5945,7 @@ try{
        Kept at 2000px rather than a photo's 1200: a chart's print is small, the
        reader wants every pixel of it, and this picture is never saved anyway. */
     importImage(file,2000,0.85,function(d){
-      if(!d){toast('That chart came out blank on this device — tap 🩺 Photo check',3800);return;}
+      if(!d){toast('That chart came out blank on this device — tap Photo check',3800);return;}
       chartImg=d;   /* kept in memory only, never saved */
       fillPasteBox();
       toast('Chart added for reference ✓',1200);
@@ -5908,12 +5961,12 @@ try{
       (fixed.length?(' · '+fixed.length+' repaired'):'')+
       (pasteReview.ignored?(' · '+pasteReview.ignored+' row number'+(pasteReview.ignored===1?'':'s')+'/symbol'+(pasteReview.ignored===1?'':'s')+' skipped'):'')+'</div>';
     if(fixed.length)
-      h+='<div class="bk-note" style="margin-top:6px;color:var(--star);font-weight:700;">⚠ Repaired misreads: '+
+      h+='<div class="bk-note" style="margin-top:6px;color:var(--star);font-weight:700;">'+ico('alert')+' Repaired misreads: '+
         fixed.map(esc).join(' · ')+' — check these against your chart before adding.</div>';
     if(m.length){
       h+='<div class="grid compact" style="margin-top:8px;">'+m.map(function(x,i){
         var row=DMCMAP[x.code];
-        var sub=x.already?'already in this painting':(x.from?('⚠ read “'+esc(x.from)+'”'):esc(row[1]));
+        var sub=x.already?'already in this painting':(x.from?(ico('alert')+' read “'+esc(x.from)+'”'):esc(row[1]));
         return '<div class="card'+(x.on?' sel':'')+(x.already?' ro':'')+'" data-rev="'+i+'"'+(x.already?'':' role="button" tabindex="0" aria-pressed="'+(x.on?'true':'false')+'"')+' style="'+
           (x.already?'opacity:.5;':'')+(x.from?'border-color:var(--star);':'')+'">'+
           '<div class="drill" style="background-color:'+row[2]+'"></div>'+
@@ -5941,13 +5994,13 @@ try{
       'Nothing is added until you confirm.</div>'+
       '<textarea id="pasteText" rows="3" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font-size:13px;background:var(--panel);color:var(--ink);" placeholder="e.g. 321, 310 700 3801 White — or a whole chart: 1 V 168  2 B 310 …">'+esc(pasteTextVal)+'</textarea>'+
       '<div class="bk-btns" style="margin-top:6px;">'+
-        '<button class="chipbtn" id="chartAdd" type="button">🖼 '+(chartImg?'Replace':'Add')+' chart photo</button>'+
+        '<button class="chipbtn" id="chartAdd" type="button">'+ico('images')+' '+(chartImg?'Replace':'Add')+' chart photo</button>'+
         (chartImg?'<button class="chipbtn danger" id="chartClear" type="button">✕ Remove chart</button>':'')+
         '<span class="bk-note" style="align-self:center;margin:0;">for reference while you check — not saved to the painting</span>'+
       '</div>';
     if(chartImg)
       h+='<img id="chartImgEl" src="'+chartImg+'" alt="colour chart" style="margin-top:8px;max-width:100%;max-height:280px;border-radius:10px;border:1.5px solid var(--line);cursor:zoom-in;display:block;">'+
-        '<div class="bk-btns" style="margin-top:8px;align-items:center;"><button class="chipbtn" id="chartRead" type="button"'+(ocrBusy?' disabled':'')+'>'+(ocrBusy?'Reading…':'🔤 Read the numbers off the chart')+'</button>'+
+        '<div class="bk-btns" style="margin-top:8px;align-items:center;"><button class="chipbtn" id="chartRead" type="button"'+(ocrBusy?' disabled':'')+'>'+(ocrBusy?'Reading…':ico('type')+' Read the numbers off the chart')+'</button>'+
         '<span class="bk-note" id="chartReadNote" style="margin:0;">'+(ocrBusy?'':'The reader is fetched the first time (about 5 MB), then kept. Sharp, straight-on photos read best.')+'</span></div>';
     if(!pasteReview){
       h+='<div class="bk-btns" style="margin-top:8px;">'+
@@ -5970,7 +6023,7 @@ try{
         ocrBusy=false;
         if(text===null){
           var b3=$('chartRead'), n3=$('chartReadNote');
-          if(b3){b3.disabled=false;b3.textContent='🔤 Read the numbers off the chart';}
+          if(b3){b3.disabled=false;b3.innerHTML=ico('type')+' Read the numbers off the chart';}
           if(n3)n3.textContent=err;
           return;
         }
@@ -6177,7 +6230,7 @@ try{
               return '<div class="card ro"><div class="drill" style="background-color:'+esc(en.color||'#cccccc')+'"></div>'+
                 '<div class="ctext"><div class="code">'+esc(en.label||('Colour '+(i+1)))+'</div><div class="cname">'+esc(en.color||'')+'</div></div></div>';
             }).join('')+'</div>'
-          : '<div class="vw-empty">No colours yet — tap ✎ Edit palette to match the pots by eye, or 🎯 Which colour on a photo of the kit.</div>');
+          : '<div class="vw-empty">No colours yet — tap ✎ Edit palette to match the pots by eye, or '+ico('target')+' Which colour on a photo of the kit.</div>');
     }
     return h;
   }
@@ -6201,7 +6254,7 @@ try{
           '<input type="color" id="palColor" value="#7BAC94" title="Pick the colour by eye" style="width:40px;height:38px;flex:0 0 auto;padding:2px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel);cursor:pointer;">'+
           '<button class="pbtn" id="palAdd" type="button">Add</button>'+
         '</div>'+
-        '<div class="fb-hint">Paint-by-number pots have no standard colour code, so match the colour by eye and label it however the kit numbers them — or open a photo of the kit and use 🎯 Which colour. This palette belongs to this project only.</div>'+
+        '<div class="fb-hint">Paint-by-number pots have no standard colour code, so match the colour by eye and label it however the kit numbers them — or open a photo of the kit and use '+ico('target')+' Which colour. This palette belongs to this project only.</div>'+
         '</div>';
     }
     if(!isDiamond(p))return '';
@@ -6237,7 +6290,7 @@ try{
     var n=Object.keys(p.colors||{}).filter(function(c){return p.colors[c];}).length;
     return '<div class="section-lbl sec-hd">Colours ('+n+')<button class="pbtn done" id="colorsDone" type="button">✓ Done</button></div>'+
       '<div class="toolbar">'+
-        '<label class="search">🔎<input id="q" type="text" inputmode="search" placeholder="Search number or name…" value="'+esc(query)+'"></label>'+
+        '<label class="search">'+ico('search')+'<input id="q" type="text" inputmode="search" placeholder="Search number or name…" value="'+esc(query)+'"></label>'+
         '<button class="chipbtn'+(state.onlySel?' on':'')+'" id="onlySel" type="button">Selected only</button>'+
         '<button class="chipbtn'+(showPaste?' on':'')+'" id="pasteList" type="button">＋ Paste list / read a chart</button>'+
         '<button class="chipbtn" id="copyColors" type="button">⧉ Copy colours</button>'+
@@ -6308,10 +6361,10 @@ try{
     var photosRow='<div class="photo-btns" style="margin:2px 0 4px;">'+
       '<button class="pbtn" id="phAdd" type="button">＋ Add photo</button>'+
       /* a camera button only where there is a camera to point: a phone or a tablet */
-      (navigator.maxTouchPoints>0?'<button class="pbtn" id="phCam" type="button">📷 Take a photo</button>':'')+
+      (navigator.maxTouchPoints>0?'<button class="pbtn" id="phCam" type="button">'+ico('camera')+' Take a photo</button>':'')+
       (p.photos.length>1?'<button class="pbtn" id="cmpBtn" type="button" title="See both pictures enlarged, side by side">⇔ Compare</button>':'')+
       (canArrange?('<button class="pbtn'+(arrangeMode?' on':'')+'" id="arrEnter2" type="button">'+(arrangeMode?'✓ Done':'⇱ Move images')+'</button>'):'')+
-      '<button class="pbtn" id="phCheck" type="button" title="Why did a photo come out black or refuse to load?">🩺 Photo check</button></div>'+
+      '<button class="pbtn" id="phCheck" type="button" title="Why did a photo come out black or refuse to load?">'+ico('pulse')+' Photo check</button></div>'+
       '<div class="photo-hint" style="margin-bottom:8px;">'+(p.photos.length
         ? ('Tap a photo to see it big, or its <b>✎</b> to edit it — the frame, crop, cut-out, which cover it is, its caption. '+
            (galleryHtml?'Drag a gallery photo to change the order'+(navigator.maxTouchPoints>0?' (hold it still for a moment first)':'')+'. ':'')+
@@ -6332,7 +6385,7 @@ try{
         '<div class="paint-head">'+
           '<button class="chipbtn" id="backPaints" type="button" style="font-weight:700;">← All</button>'+
           '<span id="headName" style="font-weight:800;font-size:15px;color:var(--accent-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto;">'+esc(p.name)+'</span>'+
-          '<button class="chipbtn" id="shareBtn" type="button" title="Turn this project into one picture to share">📤 Share</button>'+
+          '<button class="chipbtn" id="shareBtn" type="button" title="Turn this project into one picture to share">'+ico('share')+' Share</button>'+
           '<button class="chipbtn" id="undoBtn2" type="button" title="Undo" aria-label="Undo">↶</button>'+
           '<button class="chipbtn" id="redoBtn2" type="button" title="Redo" aria-label="Redo">↷</button>'+
         '</div>'+
@@ -6477,7 +6530,7 @@ try{
         p.kind=k; state.lastKind=k;
         resetTransient(); detailsOpen=true;
         renderPainting(); renderTabs(); saveEdit();
-        toast(KINDMAP[k].sym+' Now a '+KINDMAP[k].label.toLowerCase()+' — nothing was deleted',1900);
+        toast('Now a '+KINDMAP[k].label.toLowerCase()+' — nothing was deleted',1900);
       });
     });
     /* media & tools */
@@ -6873,15 +6926,15 @@ try{
        the same act as searching, and they are toggles now: tap ■ for square
        only, tap it again for all three. */
     pg.innerHTML=
-      '<div class="toolbar"><label class="search">🔎<input id="fq" type="text" inputmode="search" placeholder="Search a number, name, size or tag…" value="'+esc(findQuery)+'"></label>'+
+      '<div class="toolbar"><label class="search">'+ico('search')+'<input id="fq" type="text" inputmode="search" placeholder="Search a number, name, size or tag…" value="'+esc(findQuery)+'"></label>'+
         '<span class="fshapes">'+
           '<button class="tbtn sq'+(findType==='square'?' on':'')+'" data-t="square" type="button" title="Count square-drill projects only" aria-label="Count square-drill projects only" aria-pressed="'+(findType==='square')+'">■</button>'+
           '<button class="tbtn rd'+(findType==='round'?' on':'')+'" data-t="round" type="button" title="Count round-drill projects only" aria-label="Count round-drill projects only" aria-pressed="'+(findType==='round')+'">●</button>'+
           '<button class="tbtn od'+(findType==='odd'?' on':'')+'" data-t="odd" type="button" title="Count odd-drill projects only" aria-label="Count odd-drill projects only" aria-pressed="'+(findType==='odd')+'">✦</button>'+
         '</span>'+
-        '<button class="chipbtn'+(findStash?' on':'')+'" id="fStash" type="button" title="Show only colours you have leftovers of">🧺 Leftovers only</button>'+
-        '<button class="chipbtn'+(findPaste?' on':'')+'" id="fPaste" type="button" title="Paste a kit’s colour list and see what you already have">🧾 Check a kit list</button>'+
-        '<button class="chipbtn'+(findReorder?' on':'')+'" id="fReorder" type="button" title="The colours to buy: running low, or none left and used by a project">🛒 Reorder list</button>'+
+        '<button class="chipbtn'+(findStash?' on':'')+'" id="fStash" type="button" title="Show only colours you have leftovers of">'+ico('basket')+' Leftovers only</button>'+
+        '<button class="chipbtn'+(findPaste?' on':'')+'" id="fPaste" type="button" title="Paste a kit’s colour list and see what you already have">'+ico('receipt')+' Check a kit list</button>'+
+        '<button class="chipbtn'+(findReorder?' on':'')+'" id="fReorder" type="button" title="The colours to buy: running low, or none left and used by a project">'+ico('cart')+' Reorder list</button>'+
       '</div>'+
       (findReorder?'<div class="backup" id="fReorderBox" style="margin-bottom:10px;"></div>':'')+
       (findType!=='any'?('<div class="fbanner" id="fClear">Counting <b>'+TYPES[findType].sym+' '+esc(TYPES[findType].label.toLowerCase())+
@@ -6949,7 +7002,7 @@ try{
     }).join('')+'</div>';
     h+='<div class="bk-btns" style="margin-top:8px;">'+
       (rows.length?('<button class="chipbtn" id="fReorderCopy" type="button" style="background:var(--accent);border-color:var(--accent);color:#fff;">⧉ Copy the list ('+rows.length+')</button>'+
-        (navigator.share?'<button class="chipbtn" id="fReorderShare" type="button">📤 Share</button>':'')):'')+
+        (navigator.share?'<button class="chipbtn" id="fReorderShare" type="button">'+ico('share')+' Share</button>':'')):'')+
       '<button class="chipbtn" id="fReorderClose" type="button">Close</button></div>';
     box.innerHTML=h;
     if($('fReorderCopy'))$('fReorderCopy').addEventListener('click',function(){
@@ -6986,17 +7039,17 @@ try{
       });
       var fixed=findPasteReview.fixes||[];
       h+='<div class="bk-note" style="margin-top:10px;"><b>'+m.length+'</b> DMC number'+(m.length===1?'':'s')+' recognised · '+
-        '🧺 '+groups.stash.length+' in your leftovers · '+groups.owned.length+' in your paintings · '+
+        ico('basket')+' '+groups.stash.length+' in your leftovers · '+groups.owned.length+' in your paintings · '+
         groups.fresh.length+' new to you'+
         (fixed.length?(' · '+fixed.length+' repaired'):'')+
         (findPasteReview.ignored?(' · '+findPasteReview.ignored+' row number'+(findPasteReview.ignored===1?'':'s')+'/symbol'+(findPasteReview.ignored===1?'':'s')+' skipped'):'')+'</div>';
       if(fixed.length)
-        h+='<div class="bk-note" style="margin-top:6px;color:var(--star);font-weight:700;">⚠ Repaired misreads: '+
+        h+='<div class="bk-note" style="margin-top:6px;color:var(--star);font-weight:700;">'+ico('alert')+' Repaired misreads: '+
           fixed.map(esc).join(' · ')+' — check these against the kit’s chart.</div>';
       function cardsHtml(list){
         return '<div class="grid compact" style="margin-top:6px;">'+list.map(function(it){
           var row=DMCMAP[it.x.code];
-          var sub=it.x.from?('⚠ read “'+esc(it.x.from)+'”'):esc(row[1]);
+          var sub=it.x.from?(ico('alert')+' read “'+esc(it.x.from)+'”'):esc(row[1]);
           return '<div class="card ro" style="'+(it.x.from?'border-color:var(--star);':'')+'">'+
             '<div class="drill" style="background-color:'+row[2]+'"></div>'+
             '<div class="ctext"><div class="code">'+row[0]+stashIcon(stashLevel(row[0],usedSet),true)+'</div><div class="cname"'+
@@ -7006,8 +7059,8 @@ try{
       }
       if(findType!=='any')
         h+='<div class="bk-note" style="margin-top:4px;">Painting counts respect the '+TYPES[findType].sym+' '+TYPES[findType].label.toLowerCase()+' filter above — switch it to All to count every painting.</div>';
-      if(groups.fresh.length)h+='<div class="section-lbl">🆕 New to you ('+groups.fresh.length+')</div>'+cardsHtml(groups.fresh);
-      if(groups.stash.length)h+='<div class="section-lbl">🧺 In your leftovers ('+groups.stash.length+')</div>'+cardsHtml(groups.stash);
+      if(groups.fresh.length)h+='<div class="section-lbl">'+ico('sparkles')+' New to you ('+groups.fresh.length+')</div>'+cardsHtml(groups.fresh);
+      if(groups.stash.length)h+='<div class="section-lbl">'+ico('basket')+' In your leftovers ('+groups.stash.length+')</div>'+cardsHtml(groups.stash);
       if(groups.owned.length)h+='<div class="section-lbl">In your projects, but you marked them used up ('+groups.owned.length+')</div>'+cardsHtml(groups.owned);
       if(!m.length)h+='<div class="vw-empty" style="margin-top:8px;">No DMC numbers found in that text.</div>';
       if(findPasteReview.unknown.length)
@@ -7137,7 +7190,7 @@ try{
         var c=document.createElement('div');
         c.className='card'+(expandedMedia===m?' open':'');
         asButton(c,m+' — '+owners.length+' projects',expandedMedia===m);
-        c.innerHTML='<div class="drill spec" style="background-color:var(--accent);font-size:12px;">🖌</div>'+
+        c.innerHTML='<div class="drill spec" style="background-color:var(--accent);font-size:12px;">'+ico('brush')+'</div>'+
           '<div class="ctext"><div class="code">'+esc(capFirst(m))+'</div><div class="cname">media</div></div>'+
           '<div class="pcount'+(owners.length?'':' zero')+'">'+owners.length+'</div>';
         c.addEventListener('click',function(){
@@ -7228,7 +7281,7 @@ try{
         var row=document.createElement('div');
         row.className='bk-btns'; row.style.marginTop='8px'; row.style.alignItems='center';
         row.innerHTML='<span class="pd-lbl" style="margin:0;">Leftovers:</span>'+
-          [['have','🧺 Have some'],['low','⏳ Running low'],['out','∅ None left']].map(function(o){
+          [['have',ico('basket')+' Have some'],['low',ico('hourglass')+' Running low'],['out','∅ None left']].map(function(o){
             return '<button type="button" class="chipbtn'+(lvl===o[0]?' on':'')+'" data-stash="'+o[0]+'">'+o[1]+'</button>';
           }).join('')+
           (byDefault&&owners.length?'<span class="bk-note" style="margin:0;">(counted automatically — it’s in your projects)</span>':'');
@@ -7299,7 +7352,7 @@ try{
     DMC.forEach(function(r){var lv=stashLevel(r[0],usedSet);if(lv!=='out'){inStash++;if(lv==='low')lowN++;}});
     $('fmeta').textContent='Showing '+shown+' of '+DMC.length+' colors · '+inAny+' are in your paintings'+
       (findType!=='any'?' ('+TYPES[findType].label.toLowerCase()+')':'')+
-      (inStash?' · 🧺 '+inStash+' in your leftovers'+(lowN?' (⏳ '+lowN+' running low)':''):'');
+      (inStash?' · '+inStash+' in your leftovers'+(lowN?' ('+lowN+' running low)':''):'');
     var e=$('femptyMsg');
     if(shown===0&&(findStash||!$('fspecials').children.length)){
       e.style.display='block';
@@ -7369,7 +7422,7 @@ try{
        phone/full button is refreshed in place — rebuilding it would yank the very
        button being held down out from under the finger */
     var m=$('szMode');
-    if(m){var ph=(widthClass()!=='wide');m.classList.toggle('on',ph);m.textContent=ph?'📱':'🖥';}
+    if(m){var ph=(widthClass()!=='wide');m.classList.toggle('on',ph);m.innerHTML=ico(ph?'phone':'monitor');}
     var s=$('fsRange'); if(s){s.value=SIZE.scale;s.style.setProperty('--fill',((SIZE.scale-80)/140*100)+'%');}
     var sv=$('fsVal'); if(sv)sv.textContent=SIZE.scale+'%';
   }
@@ -7382,14 +7435,14 @@ try{
       '<button class="szbtn" id="szUp" type="button" title="Bigger text" aria-label="Bigger text">A+</button>'+
       '<button class="szbtn'+(phone?' on':'')+'" id="szMode" type="button" title="'+
         (phone?'Switch to the full, wide layout':'Switch to the narrow phone layout')+'" aria-label="'+
-        (phone?'Switch to the full, wide layout':'Switch to the narrow phone layout')+'">'+(phone?'📱':'🖥')+'</button>';
+        (phone?'Switch to the full, wide layout':'Switch to the narrow phone layout')+'">'+ico(phone?'phone':'monitor')+'</button>';
     $('szDown').addEventListener('click',function(){setFontScale(fontScale()-10);});
     $('szUp').addEventListener('click',function(){setFontScale(fontScale()+10);});
     $('szMode').addEventListener('click',function(){
       var nowPhone=(widthClass()!=='wide');
       SIZE.layout=nowPhone?'full':'phone';
       applySize(); saveSizePref(); render();
-      toast(nowPhone?'Full, wide layout 🖥':'Narrow phone layout 📱',1500);
+      toast(nowPhone?'Full, wide layout':'Narrow phone layout',1500);
     });
   }
   window.addEventListener('resize',function(){if(SIZE.layout==='auto')applySize();});
@@ -7562,7 +7615,7 @@ try{
         '<div class="bk-note" style="margin-top:6px;">Your projects are still saved on this device. Before anything else, save the backup below somewhere safe — then try again.</div>'+
         '<div class="bk-btns" style="margin-top:10px;">'+
           '<button class="chipbtn" id="crashRetry" type="button" style="color:#fff;background:var(--accent);border-color:var(--accent);">↻ Try again</button>'+
-          '<button class="chipbtn" id="crashFile" type="button">⬇ Download backup file</button>'+
+          '<button class="chipbtn" id="crashFile" type="button">'+ico('download')+' Download backup file</button>'+
         '</div>'+
         '<textarea id="crashCode" rows="5" readonly style="margin-top:10px;"></textarea>'+
         '<div class="bk-note" id="crashNote">'+(code?'This code is your whole collection except photos — copy it anywhere (notes app, email to yourself).':'Reading the saved data…')+'</div>'+
